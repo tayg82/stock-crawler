@@ -1,0 +1,43 @@
+YAML
+name: Daily Stock Crawler
+
+on:
+  schedule:
+    # cron 표현식 (UTC 기준 07시 30분 = 한국 시간 KST 16시 30분)
+    # 월~금(1-5)에만 실행
+    - cron: '30 7 * * 1-5'
+  workflow_dispatch: # 웹 UI에서 수동으로 실행할 수 있는 버튼 생성
+
+jobs:
+  crawl-and-commit:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. 저장소의 코드 가져오기
+    - name: Check out repository
+      uses: actions/checkout@v4
+
+    # 2. 파이썬 환경 설정
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+
+    # 3. 라이브러리 설치
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    # 4. 크롤러 스크립트 실행
+    - name: Run Crawler Script
+      run: python crawler.py
+
+    # 5. 변경된 CSV 파일을 저장소에 커밋 및 푸시
+    - name: Commit and Push changes
+      run: |
+        git config --global user.name "github-actions[bot]"
+        git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/
+        git commit -m "Auto: Update daily stock data" || echo "No changes to commit"
+        git push
